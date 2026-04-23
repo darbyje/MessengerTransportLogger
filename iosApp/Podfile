@@ -1,0 +1,11 @@
+platform :ios, '13.0'
+use_frameworks!
+
+target 'iosApp' do
+  pod 'GenesysCloudMessengerTransport'
+
+  target 'iosAppTests' do
+    inherit! :search_paths
+  end
+
+end

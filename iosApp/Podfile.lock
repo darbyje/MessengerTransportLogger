@@ -1,0 +1,16 @@
+PODS:
+  - GenesysCloudMessengerTransport (2.12.0)
+
+DEPENDENCIES:
+  - GenesysCloudMessengerTransport
+
+SPEC REPOS:
+  trunk:
+    - GenesysCloudMessengerTransport
+
+SPEC CHECKSUMS:
+  GenesysCloudMessengerTransport: 3d823f5660095a11f836024ae460367d6789e00c
+
+PODFILE CHECKSUM: 62e8da67ab10b515e874b741c32a6b14daeddd26
+
+COCOAPODS: 1.16.2
