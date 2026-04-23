@@ -18,6 +18,7 @@ class TestbedViewController: UIViewController {
     private let content = UIStackView()
     private let messageScrollView = UIScrollView()
     private let messageListStack = UIStackView()
+    private let customAttributesView = UITextView()
     private let transportLogView = UITextView()
 
     private lazy var defaultDeployment: Deployment = {
@@ -76,6 +77,13 @@ class TestbedViewController: UIViewController {
         detailLabel.textColor = .secondaryLabel
         detailLabel.numberOfLines = 0
 
+        customAttributesView.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
+        customAttributesView.backgroundColor = .secondarySystemBackground
+        customAttributesView.layer.cornerRadius = 10
+        customAttributesView.textContainerInset = .init(top: 12, left: 12, bottom: 12, right: 12)
+        customAttributesView.text = "customerTier=gold\nsource=ios-testbed"
+        customAttributesView.heightAnchor.constraint(greaterThanOrEqualToConstant: 90).isActive = true
+
         messageScrollView.translatesAutoresizingMaskIntoConstraints = false
         messageScrollView.backgroundColor = .secondarySystemBackground
         messageScrollView.layer.cornerRadius = 10
@@ -112,7 +120,8 @@ class TestbedViewController: UIViewController {
         let fieldStack = UIStackView(arrangedSubviews: [
             labeledRow(title: "Deployment ID", view: deploymentIdField),
             labeledRow(title: "Domain", view: domainField),
-            labeledRow(title: "Message", view: messageField)
+            labeledRow(title: "Message", view: messageField),
+            labeledRow(title: "Custom Attributes", view: customAttributesView)
         ])
         fieldStack.axis = .vertical
         fieldStack.spacing = 10
@@ -183,6 +192,14 @@ class TestbedViewController: UIViewController {
             ensureMessenger(for: deployment, forceRebuild: true)
             messenger?.removeToken()
             messenger?.removeAuthRefreshToken()
+            let customAttributes = parseCustomAttributes()
+            if !customAttributes.isEmpty {
+                let didStore = messenger?.addCustomAttributes(customAttributes: customAttributes) ?? false
+                appendTransportLog("Staged custom attributes before connect: \(customAttributes)")
+                if !didStore {
+                    appendTransportLog("Custom attributes were unchanged or rejected by the SDK store.")
+                }
+            }
             pendingFreshSessionStart = true
             pendingConnectAfterFetch = true
             appendTransportLog("Fetching deployment config before connecting to \(deployment.deploymentId) @ \(deployment.domain) with a fresh session.")
@@ -270,6 +287,26 @@ class TestbedViewController: UIViewController {
         }
 
         return Deployment(deploymentId: deploymentId, domain: domain)
+    }
+
+    private func parseCustomAttributes() -> [String: String] {
+        customAttributesView.text
+            .split(whereSeparator: \.isNewline)
+            .compactMap { rawLine -> (String, String)? in
+                let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !line.isEmpty, !line.hasPrefix("#"), let separator = line.firstIndex(of: "=") else {
+                    return nil
+                }
+
+                let key = line[..<separator].trimmingCharacters(in: .whitespacesAndNewlines)
+                let valueStart = line.index(after: separator)
+                let value = line[valueStart...].trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !key.isEmpty else { return nil }
+                return (key, value)
+            }
+            .reduce(into: [String: String]()) { result, pair in
+                result[pair.0] = pair.1
+            }
     }
 
     private func ensureMessenger(for deployment: Deployment, forceRebuild: Bool = false) {
